@@ -23,6 +23,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!("guide.move", "Move Guide", [], None, "{index, pos: pt}", has_doc, guide_move),
         cmd!("guide.delete", "Delete Guide", [], None, "{index}", has_doc, guide_delete),
+        cmd!("guide.set", "Set Guides", [], None, "{guides: [{vertical: bool, pos: pt}]} replaces all guides in one undo step", has_doc, guide_set),
         cmd!(query "guide.list", "Guides", [], None, "{} → [{vertical, pos}]", has_doc, guide_list),
         cmd!("arrange.bringToFront", "Bring to Front", ["Arrange"], Some("Cmd+Shift+]"), "{ids?}", has_selection, |s, p| order(s, p, 2)),
         cmd!("arrange.bringForward", "Bring Forward", ["Arrange"], Some("Cmd+]"), "{ids?}", has_selection, |s, p| order(s, p, 1)),
@@ -201,11 +202,12 @@ fn group(s: &mut Session, p: &Value) -> Result<Value> {
         if group_depth(&members) + 1 > MAX_GROUP_DEPTH {
             return Err(bad("arrange.group", format!("groups can be nested at most {MAX_GROUP_DEPTH} deep")));
         }
+        // Keep the look slide placeholders inherit before grouping breaks their layout links.
+        super::edit::detach_on_slide(doc, sel, &mut members);
         for m in &mut members {
             if m.xfrm.is_none() {
                 m.xfrm = Some(xfrm_of(doc, sel, m));
             }
-            // Placeholders lose their link when grouped (PowerPoint keeps them out of groups).
             m.ph = None;
         }
         let xs: Vec<Xfrm> = members.iter().filter_map(|m| m.xfrm).collect();
@@ -574,6 +576,25 @@ fn guide_delete(s: &mut Session, p: &Value) -> Result<Value> {
         if i < doc.guides.len() {
             doc.guides.remove(i);
         }
+        ok()
+    })
+}
+
+fn guide_set(s: &mut Session, p: &Value) -> Result<Value> {
+    let items = p.get("guides").and_then(Value::as_array).ok_or_else(|| bad("guide.set", "`guides` must be an array"))?;
+    if items.len() > MAX_GUIDES {
+        return Err(bad("guide.set", "too many guides"));
+    }
+    let mut guides: Vec<deckcraft_model::DrawGuide> =
+        serde_json::from_value(Value::Array(items.clone())).map_err(|_| bad("guide.set", "each guide needs `vertical` and a finite `pos`"))?;
+    for guide in &mut guides {
+        if !guide.pos.is_finite() {
+            return Err(bad("guide.set", "`pos` must be finite"));
+        }
+        guide.pos = guide.pos.clamp(0.0, guide_limit(s, guide.vertical)?);
+    }
+    s.edit(|doc, _| {
+        doc.guides = guides;
         ok()
     })
 }

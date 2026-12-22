@@ -25,13 +25,14 @@ the Linux settings folder, and the docs under `docs/`.
 |---|---|
 | Links | `crates/engine/src/links.rs` |
 | English UI strings | literal `"Atelier Podium"` in `crates/ui-egui/src` and `apps/` |
-| About, start screen, in-app logo | `crates/ui-egui/src/dialogs.rs` (`about`, `start_screen`, `paint_logo`) |
+| App name (About, window and dock names) | `crates/ui-egui/src/flavor.rs` (`app_name`), `crates/ui-egui/src/os_window.rs` (`name_for`) |
+| About, Backstage mark | `crates/ui-egui/src/dialogs/about.rs`; `assets/app-icon/deckcraft-mark.svg` is a copy of our icon |
 | Sample deck | `crates/engine/src/sample.rs` |
-| Settings and recovery folders | `apps/deckcraft/src/main.rs`, `crates/engine/src/recovery.rs` |
+| Settings and recovery folders | `apps/deckcraft/src/platform_dir.rs`, `crates/engine/src/recovery.rs` |
 | PDF Creator and Producer | `crates/pdf/src/lib.rs` |
 | MCP and CLI | `crates/mcp/src/{server,backend}.rs`, `apps/deckcraft-cli/src/main.rs` |
 | Windows file properties | `apps/deckcraft/build.rs` |
-| Update check (Help › Check for Updates…, and at start-up) | `crates/ui-egui/src/updates_ui.rs` (`ATELIER_PODIUM`: our name and our repository's releases, never upstream's) |
+| Update check (Help › Check for Updates…, and at start-up) | `crates/ui-egui/src/lib.rs` (`UPDATE_APP`: our name and our repository's releases, never upstream's) |
 | macOS bundle | `packaging/macos/Info.plist.in` (display name, copyright, document type; identifier unchanged) |
 | Windows installer | `packaging/windows/deckcraft.wxs` (names, manufacturer, links, install folder, Open With name; ProgId and upgrade code unchanged) |
 | Linux desktop entry, AppStream, nfpm | `packaging/linux/ai.storyteller.deckcraft.*`, `nfpm.yaml` |
@@ -39,6 +40,9 @@ the Linux settings folder, and the docs under `docs/`.
 | README and NOTICE | README: our header above upstream's feature sections; NOTICE: ours on top of theirs, kept on merge by `.gitattributes` |
 | App icon | `assets/app-icon/` (ours: `deckcraft.svg` is the master; rows in `ATTRIBUTION.md`) |
 
-Still upstream's name, for later passes: messages from the engine crates, and the `docs/` manuals.
+Still upstream's name, for later passes: messages from the engine crates, the `deckcraft-cli` help text, the `docs/` manuals, and
+the not-yet-released Nightly channel's packaging (`packaging/**/nightly*`, its `--version` line and icons), which upstream's
+ArtCraft Launcher protocol checks by name. The agent folder name (`Documents/ArtCraft/Agents/DeckCraft`, `agents::APP_NAME`) is
+shared with the launcher and stays as it is.
 For the packaging pass (real installers): the macOS `.app` bundle and DMG names
 (`packaging/macos/package.sh`), the DMG background, and the package scripts' file names.
